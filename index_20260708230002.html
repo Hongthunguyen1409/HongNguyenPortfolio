@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nguyễn Thu Hồng Portfolio</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Be Vietnam Pro (Đảm bảo hiển thị tiếng Việt chuẩn xác 100%, không lỗi phông) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght=0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Ép toàn bộ trang web sử dụng đồng bộ phông chữ Be Vietnam Pro để khắc phục lỗi phông chữ */
+        *, html, body, p, span, h1, h2, h3, h4, h5, h6, button, a, table, tr, td, th {
+            font-family: 'Be Vietnam Pro', sans-serif !important;
+        }
+        body {
+            background: linear-gradient(135deg, #f2faf4 0%, #ffffff 50%, #e9f5eb 100%);
+            overflow-x: hidden;
+        }
+        
+        /* Hiệu ứng trượt xuất hiện khi cuộn trang */
+        .reveal {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Đổ bóng tối giản */
+        .soft-shadow {
+            box-shadow: 0 15px 35px -10px rgba(40, 90, 50, 0.12);
+        }
+        .soft-shadow-sm {
+            box-shadow: 0 8px 20px -8px rgba(40, 90, 50, 0.08);
+        }
+
+        /* Nét gạch chân vẽ tay gọn gàng và đậm nét */
+        .doodle-underline {
+            stroke-width: 3.5;
+            stroke-linecap: round;
+            filter: drop-shadow(1px 1px 0px rgba(27, 67, 50, 0.15));
+        }
+
+        /* Khung làm việc thiết kế phẳng hiện đại */
+        .workspace-container {
+            background-color: #ffffff;
+            border: 4px solid #1b4332;
+            border-radius: 2rem;
+            box-shadow: 0 25px 50px -15px rgba(27, 67, 50, 0.15);
+        }
+
+        /* Hiệu ứng chuyển đổi nội dung mượt mà */
+        .fade-slide-in {
+            animation: fadeSlideIn 0.3s ease-out forwards;
+        }
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* HIỆU ỨNG BONG BÓNG LƠ LỬNG TRÊN NỀN */
+        #bubble-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: -10;
+            overflow: hidden;
+        }
+        .bubble {
+            position: absolute;
+            bottom: -100px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.45) 0%, rgba(165, 214, 167, 0.15) 60%, rgba(129, 199, 132, 0.05) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: inset -2px -2px 6px rgba(0, 0, 0, 0.02), 0 10px 20px rgba(139, 195, 74, 0.03);
+            backdrop-filter: blur(1px);
+            pointer-events: none;
+            animation: float-up linear infinite;
+        }
+        @keyframes float-up {
+            0% {
+                transform: translateY(0) rotate(0deg) scale(0.6);
+                opacity: 0;
+            }
+            10% { opacity: 0.7; }
+            90% { opacity: 0.7; }
+            100% {
+                transform: translateY(-115vh) rotate(360deg) scale(1.1);
+                opacity: 0;
+            }
+        }
+
+        /* HIỆU ỨNG DOODLE LƠ LỬNG TRANG TRÍ */
+        .floating-doodle {
+            position: absolute;
+            pointer-events: none;
+            z-index: 5; /* Nằm trên màu nền nhưng dưới các lớp nội dung chính */
+            animation: float-doodle ease-in-out infinite;
+        }
+        @keyframes float-doodle {
+            0%, 100% {
+                transform: translateY(0px) rotate(0deg) scale(1);
+            }
+            50% {
+                transform: translateY(-18px) rotate(15deg) scale(1.05);
+            }
+        }
+    </style>
+</head>
+<body class="relative min-h-screen text-slate-700 antialiased selection:bg-emerald-100 selection:text-emerald-950">
+
+    <!-- Container Bong bóng lơ lửng nền cố định -->
+    <div id="bubble-container"></div>
+
+    <!-- Container chứa các nét vẽ (Doodles) lơ lửng được phân phối tự động bằng JS -->
+    <div id="doodle-container" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+    <!-- Thanh điều hướng (Header Navigation) -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-emerald-100/50">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+            <a href="#" class="flex items-center gap-2 group">
+                <span class="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-800 font-bold text-base transition-colors">
+                    H
+                </span>
+                <span class="font-semibold text-base tracking-wide text-emerald-900">Thu Hồng.</span>
+            </a>
+            
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-emerald-950/80">
+                <a href="#about" class="hover:text-emerald-600 transition-colors relative group">
+                    Giới thiệu
+                    <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-emerald-400 group-hover:w-full transition-all duration-300"></span>
+                </a>
+                <a href="#projects" class="hover:text-emerald-600 transition-colors relative group">
+                    Bài tập thực hành
+                    <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-emerald-500 group-hover:w-full transition-all duration-300"></span>
+                </a>
+                <a href="#summary" class="hover:text-emerald-700 transition-colors relative group">
+                    Tổng kết môn học
+                    <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-emerald-400 group-hover:w-full transition-all duration-300"></span>
+                </a>
+                <a href="https://drive.google.com/drive/folders/19gMObue_mufNebN7Qls4UDkfgawCN0hx?usp=drive_link" target="_blank" class="flex items-center gap-1.5 px-4 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-full border border-emerald-200 transition-all font-semibold text-xs">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                    Xem bài tập trên GG drive
+                </a>
+            </nav>
+
+            <button id="mobile-menu-btn" class="md:hidden p-2 text-emerald-900 hover:text-emerald-600 focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+            </button>
+        </div>
+
+        <!-- Menu di động -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-b border-emerald-50 px-6 py-4 flex flex-col gap-4 text-sm font-medium text-emerald-950/80">
+            <a href="#about" class="mobile-link hover:text-emerald-700 transition-colors">Giới thiệu</a>
+            <a href="#projects" class="mobile-link hover:text-emerald-700 transition-colors">Bài tập thực hành</a>
+            <a href="#summary" class="mobile-link hover:text-emerald-700 transition-colors">Tổng kết môn học</a>
+            <a href="https://drive.google.com/drive/folders/19gMObue_mufNebN7Qls4UDkfgawCN0hx?usp=drive_link" target="_blank" class="mobile-link flex items-center justify-center gap-2 py-2 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-100 font-bold">
+                Xem bài tập trên GG drive
+            </a>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative min-h-[85vh] flex items-center justify-center px-6 py-12 z-10">
+        <div class="max-w-4xl mx-auto text-center flex flex-col items-center relative">
+            
+            <span class="absolute -top-6 -left-4 text-2xl text-emerald-400 select-none">✿</span>
+            <span class="absolute top-2 -right-8 text-3xl text-yellow-500/40 select-none animate-pulse-subtle">✦</span>
+
+            <!-- Khung ảnh thẻ cá nhân gọn gàng - Full hoàn toàn khung ảnh, không caption -->
+            <div class="relative mb-8 transform hover:rotate-1 transition-transform duration-500">
+                <div class="bg-white p-2 rounded-2xl border border-emerald-100 soft-shadow w-44 h-56 overflow-hidden relative group">
+                    <img src="Hình 1.jpg" alt="Nguyễn Thu Hồng" class="w-full h-full object-cover rounded-xl transition-transform duration-700 group-hover:scale-110">
+                </div>
+            </div>
+
+            <!-- Tag thông tin chuyên ngành -->
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-800 text-[11px] font-semibold uppercase tracking-wider mb-4 shadow-sm">
+                Ngôn ngữ & Văn hóa Anh • ULIS - ĐHQGHN
+            </span>
+
+            <!-- Tiêu đề chính -->
+            <h1 class="text-3xl md:text-6xl font-bold text-emerald-950 tracking-tight leading-tight mb-5 relative">
+                Nguyễn Thu Hồng<br><span class="bg-gradient-to-r from-emerald-800 via-teal-700 to-green-700 bg-clip-text text-transparent">Digital Portfolio</span>
+                <!-- Nét gạch chân vẽ tay rõ ràng -->
+                <svg class="w-full h-3 text-emerald-800/80 mt-1" viewBox="0 0 100 10" preserveAspectRatio="none">
+                    <path class="doodle-underline" d="M0,8 C30,3 70,3 100,8" fill="none" stroke="currentColor" />
+                </svg>
+            </h1>
+
+            <p class="text-sm md:text-base text-slate-600 max-w-xl font-light leading-relaxed mb-8">
+                Chào bạn! Đây là trang lưu trữ các báo cáo nghiên cứu, tệp dữ liệu số và bài thực hành cá nhân của mình trong suốt môn học <strong class="text-emerald-800 font-medium">Nhập môn Công nghệ số & Ứng dụng AI</strong>.
+            </p>
+
+            <div class="flex flex-col sm:flex-row gap-4 w-full sm:w-auto z-20">
+                <a href="#projects" class="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-medium rounded-full soft-shadow transition-all duration-300 transform hover:-translate-y-0.5 text-center text-xs md:text-sm">
+                    Xem các bài tập thực hành
+                </a>
+                <a href="https://drive.google.com/drive/folders/19gMObue_mufNebN7Qls4UDkfgawCN0hx?usp=drive_link" target="_blank" class="px-6 py-2.5 bg-white border border-emerald-700/20 text-emerald-800 font-medium rounded-full soft-shadow-sm hover:soft-shadow transition-all duration-300 transform hover:-translate-y-0.5 text-center text-xs md:text-sm">
+                    Thư mục Google Drive
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Giới thiệu thông tin học tập -->
+    <section id="about" class="py-20 px-6 relative z-10 bg-white/40 backdrop-blur-md border-y border-emerald-100/30">
+        <div class="max-w-5xl mx-auto relative">
+            <div class="grid md:grid-cols-3 gap-10 items-start">
+                
+                <!-- Bảng thông tin cá nhân -->
+                <div class="reveal md:col-span-1 bg-white border border-emerald-100 rounded-2xl p-6 soft-shadow text-sm">
+                    <h3 class="font-bold text-emerald-950 mb-4 border-b border-emerald-50 pb-2">Thông tin học tập</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <p class="text-xs text-emerald-700 font-medium uppercase tracking-wider">Họ và tên</p>
+                            <p class="text-sm font-semibold text-slate-800">Nguyễn Thu Hồng</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-emerald-700 font-medium uppercase tracking-wider">Mã sinh viên & Lớp</p>
+                            <p class="text-sm font-semibold text-slate-800">25040664 (Lớp: 25E15)</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-emerald-700 font-medium uppercase tracking-wider">Chuyên ngành đào tạo</p>
+                            <p class="text-sm font-semibold text-slate-800">Ngôn ngữ và Văn hóa Anh (ULIS)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Giới thiệu chi tiết môn học -->
+                <div class="reveal md:col-span-2 space-y-6">
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-bold text-emerald-950 mb-3">Mục tiêu của mình khi thực hiện Portfolio</h2>
+                        <p class="text-slate-600 leading-relaxed text-xs md:text-sm font-light">
+                            Portfolio này ghi nhận quá trình rèn luyện và nâng cao năng lực công nghệ của mình. Là một sinh viên chuyên ngành Ngôn ngữ Anh tại ULIS, mình nhận thấy việc kết hợp tư duy phân tích ngôn ngữ học với các giải pháp số hóa sẽ hỗ trợ rất lớn cho hiệu quả tự học, quản lý thông tin khoa học và phối hợp làm việc nhóm trực tuyến.
+                        </p>
+                    </div>
+
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div class="p-5 bg-white border border-emerald-50 rounded-xl">
+                            <h4 class="text-sm font-bold text-emerald-950 mb-1.5">Kỹ năng số hóa</h4>
+                            <p class="text-xs text-slate-600 leading-relaxed font-light">
+                                Sắp xếp dữ liệu gọn gàng, sử dụng thành thạo Google Drive và quản trị tiến độ nhóm trực tuyến thông qua Trello và Google Docs.
+                            </p>
+                        </div>
+                        <div class="p-5 bg-white border border-emerald-50 rounded-xl">
+                            <h4 class="text-sm font-bold text-emerald-950 mb-1.5">Khai thác AI hiệu quả</h4>
+                            <p class="text-xs text-slate-600 leading-relaxed font-light">
+                                Hiểu quy trình tương tác với Generative AI để lên bố cục nội dung, minh họa trực quan và luôn bảo đảm liêm chính học thuật.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- KHÔNG GIAN BÀI TẬP TƯƠNG TÁC CAO CẤP (HIGH-INTERACTIVE WORKSPACE) -->
+    <section id="projects" class="py-24 px-6 relative z-10 bg-emerald-50/10">
+        <div class="max-w-6xl mx-auto">
+            
+            <div class="text-center mb-16 relative">
+                <span class="text-xs font-bold text-emerald-700 tracking-widest uppercase bg-emerald-100 px-3 py-1 rounded-full border border-emerald-200">Góc thực hành môn học</span>
+                <h2 class="text-2xl md:text-4xl font-bold text-emerald-950 mt-4">Không Gian Thực Hành Số</h2>
+                <p class="text-slate-500 text-xs font-light mt-2 max-w-lg mx-auto">Dưới đây là 6 bài tập tự tay mình thực hiện. Vui lòng bấm "Xem tương tác chi tiết" để trải nghiệm các mô hình mô phỏng thực hành thực tế của mình.</p>
+                
+                <div class="mt-4">
+                    <a href="https://drive.google.com/drive/folders/19gMObue_mufNebN7Qls4UDkfgawCN0hx?usp=drive_link" target="_blank" class="inline-flex items-center gap-1.5 text-xs text-emerald-700 font-bold bg-white px-4 py-1.5 rounded-full border border-emerald-100 hover:bg-emerald-50 transition-colors">
+                        📎 Xem bài tập trên GG drive
+                    </a>
+                </div>
+            </div>
+
+            <!-- Bento Dashboard of 6 Homework Exercises -->
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                
+                <!-- TASK 1 -->
+                <div class="bg-white rounded-3xl border border-slate-100 p-6 flex flex-col justify-between soft-shadow-sm hover:soft-shadow transition-all duration-300 relative overflow-hidden group">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-0.5 rounded-full">Bài 1 • Mục 1.4</span>
+                            <span class="text-xl">📁</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-emerald-950">Quản lý tệp và thư mục</h3>
+                        <p class="text-xs text-slate-500 font-light leading-relaxed">
+                            Mình thực hành tạo lập thư mục <code class="bg-slate-50 text-emerald-800 px-1 py-0.5 rounded border">ThucHanh_NguyenThuHong</code>, đổi tên <code class="bg-slate-50 text-emerald-800 px-1 py-0.5 rounded border">GhiChu.txt</code> thành tệp <code class="bg-slate-50 text-emerald-800 px-1 py-0.5 rounded border">GhiChuQuanTrong.txt</code>, thực hành sao chép và di chuyển chúng qua lại.
+                        </p>
+                        
+                        <!-- MODULE TƯƠNG TÁC THỰC TẾ: Virtual Explorer -->
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-[11px] space-y-2">
+                            <p class="font-bold text-emerald-900 text-xs">💻 Hãy nhấp mở thử thư mục:</p>
+                            <div class="flex gap-2">
+                                <button onclick="exploreFolder('tailieu')" class="px-2.5 py-1 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-emerald-800 font-medium">📂 TaiLieu</button>
+                                <button onclick="exploreFolder('goc')" class="px-2.5 py-1 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-emerald-800 font-medium">📂 ThucHanh_Gốc</button>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-lg border border-slate-200 min-h-[55px] font-mono text-[10px] text-slate-600 flex flex-col justify-center" id="explorer-display">
+                                <p class="italic text-slate-400 text-center">Bấm nút phía trên để kiểm tra tệp tin bên trong</p>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="https://drive.google.com/drive/folders/19gMObue_mufNebN7Qls4UDkfgawCN0hx?usp=drive_link" target="_blank" class="w-full mt-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold rounded-xl transition-colors text-center block">Xem báo cáo Bài 1 trên Drive ↗</a>
+                </div>
+
+                <!-- TASK 2 -->
+                <div class="bg-white rounded-3xl border border-slate-100 p-6 flex flex-col justify-between soft-shadow-sm hover:soft-shadow transition-all duration-300 relative overflow-hidden group">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-0.5 rounded-full">Bài 2 • Mục 2.4</span>
+                            <span class="text-xl">🔍</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-emerald-950">Thẩm định nguồn tài liệu</h3>
+                        <p class="text-xs text-slate-500 font-light leading-relaxed">
+                            Mình tìm kiếm các bài báo trên Google Scholar về chủ đề <strong class="text-emerald-900 font-medium">"AI trong y học hiện đại"</strong> và tiến hành lập bảng thẩm định độ tin cậy của 10 nghiên cứu khoa học từ Nature, Science, WHO, NHS...
+                        </p>
+                        
+                        <!-- MODULE TƯƠNG TÁC THỰC TẾ: Source Rater -->
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-[11px] space-y-2">
+                            <p class="font-bold text-emerald-900 text-xs">🔬 Nhấp chọn tài liệu thực tế của Hồng:</p>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button onclick="rateSource('nature')" class="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-left truncate font-medium text-slate-700">📄 Nature (Esteva)</button>
+                                <button onclick="rateSource('stanford')" class="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-left truncate font-medium text-slate-700">📄 Stanford (Rajpurkar)</button>
+                                <button onclick="rateSource('who')" class="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-left truncate font-medium text-slate-700">📄 WHO Ethics (2021)</button>
+                                <button onclick="rateSource('ibm')" class="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-left truncate font-medium text-slate-700">📄 IBM Watson (2020)</button>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-lg border border-slate-200 min-h-[70px] text-[10px] text-slate-600 flex flex-col justify-center" id="source-display-box">
+                                <p class="italic text-slate-400 text-center">Bấm một tài liệu để hiển thị nhận xét thẩm định khoa học của mình</p>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="https://drive.google.com/drive/folders/19gMObue_mufNebN7Qls4UDkfgawCN0hx?usp=drive_link" target="_blank" class="w-full mt-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold rounded-xl transition-colors text-center block">Xem báo cáo Bài 2 trên Drive ↗</a>
+                </div>
+
+                <!-- TASK 3 -->
+                <div class="bg-white rounded-3xl border border-slate-100 p-6 flex flex-col justify-between soft-shadow-sm hover:soft-shadow transition-all duration-300 relative overflow-hidden group">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-0.5 rounded-full">Bài 3 • Mục 3.4</span>
+                            <span class="text-xl">✍</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-emerald-950">Viết Prompt học tập hiệu quả</h3>
+                        <p class="text-xs text-slate-500 font-light leading-relaxed">
+                            Mình nghiên cứu và thiết lập 3 cấp độ prompt (Cơ bản, Cải tiến, Nâng cao) để huấn luyện AI làm trợ lý tóm tắt tài liệu học thuật, giải thích Blockchain và tạo đề kiểm tra quang hợp lớp 10.
+                        </p>
+                        
+                        <!-- MODULE TƯƠNG TÁC THỰC TẾ: Prompt Level Switcher -->
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-[11px] space-y-2">
+                            <div class="flex items-center justify-between border-b border-slate-200 pb-1">
+                                <p class="font-bold text-emerald-900 text-xs">💡 So sánh Prompt Quang Hợp:</p>
+                                <div class="flex gap-1">
+                                    <button onclick="switchPromptLevel('basic')" id="btn-p-basic" class="px-1.5 py-0.5 bg-emerald-700 text-white rounded text-[9px] font-semibold">Cơ bản</button>
+                                    <button onclick="switchPromptLevel('advanced')" id="btn-p-advanced" class="px-1.5 py-0.5 bg-white text-slate-600 rounded text-[9px] border border-slate-200 font-semibold">Nâng cao</button>
+                                </div>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-lg border border-slate-200 min-h-[85px] text-[10px] text-slate-600 flex flex-col justify-center space-y-1" id="prompt-switcher-box">
+                                <p class="font-bold text-red-800">Prompt Cơ Bản:</p>
+                                <p class="font-light">"Tạo câu hỏi ôn tập về sinh học."</p>
+                                <p class="text-slate-400 italic font-light">↳ Phản hồi: AI tạo ra câu hỏi quá ngắn, chung chung, không bám sát chương trình phổ thông.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="https://drive.google.com/drive/folders/19gMObue_mufNebN7Qls4UDkfgawCN0hx?usp=drive_link" target="_blank" class="w-full mt-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold rounded-xl transition-colors text-center block">Xem báo cáo Bài 3 trên Drive ↗</a>
+                </div>
+
+                <!-- TASK 4 -->
+                <div class="bg-white rounded-3xl border border-slate-100 p-6 flex flex-col justify-between soft-shadow-sm hover:soft-shadow transition-all duration-300 relative overflow-hidden group">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-0.5 rounded-full">Bài 4 • Mục 4.4</span>
+                            <span class="text-xl">👥</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-emerald-950">Làm việc nhóm trực tuyến</h3>
+                        <p class="text-xs text-slate-500 font-light leading-relaxed">
+                            Nhóm mình thực hiện dự án <strong class="text-emerald-900 font-medium">"Khảo sát phương tiện giao thông xanh"</strong>. Mình phụ trách làm bảng hỏi, tổng hợp tài liệu học tập, viết bản thảo qua Trello, Docs và Teams/Discord.
+                        </p>
+                        
+                        <!-- MODULE TƯƠNG TÁC THỰC TẾ: Trello Kanban Virtualization -->
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-[11px] space-y-2">
+                            <p class="font-bold text-emerald-900 text-xs">📊 Tiến độ nhiệm vụ của Hồng (Trello):</p>
+                            <div class="grid grid-cols-3 gap-1 text-[9px] text-center">
+                                <div class="bg-white p-1.5 rounded border border-slate-200 shadow-sm" id="col-todo">
+                                    <p class="font-bold text-red-700 border-b border-slate-100 pb-0.5 mb-1">CẦN LÀM</p>
+                                    <div id="trello-card" onclick="moveCardOnBoard()" class="bg-emerald-50 p-1 rounded border border-emerald-100 cursor-pointer text-[8px] font-semibold text-emerald-900 leading-tight">DKSGT-15:<br>Viết báo cáo</div>
+                                </div>
+                                <div class="bg-white p-1.5 rounded border border-slate-200 shadow-sm" id="col-doing">
+                                    <p class="font-bold text-amber-700 border-b border-slate-100 pb-0.5 mb-1">ĐANG LÀM</p>
+                                </div>
+                                <div class="bg-white p-1.5 rounded border border-slate-200 shadow-sm" id="col-done">
+                                    <p class="font-bold text-emerald-700 border-b border-slate-100 pb-0.5 mb-1">ĐÃ XONG</p>
+                                    <div class="bg-slate-100 p-1 rounded text-[8px] text-slate-500 line-through leading-tight">DKSGT-16:<br>Tổng hợp tài liệu</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="https://drive.google.com/drive/folders/19gMObue_mufNebN7Qls4UDkfgawCN0hx?usp=drive_link" target="_blank" class="w-full mt-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold rounded-xl transition-colors text-center block">Xem báo cáo Bài 4 trên Drive ↗</a>
+                </div>
+
+                <!-- TASK 5 -->
+                <div class="bg-white rounded-3xl border border-slate-100 p-6 flex flex-col justify-between soft-shadow-sm hover:soft-shadow transition-all duration-300 relative overflow-hidden group">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-0.5 rounded-full">Bài 5 • Mục 5.4</span>
+                            <span class="text-xl">✨</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-emerald-950">Sáng tạo nội dung số</h3>
+                        <p class="text-xs text-slate-500 font-light leading-relaxed">
+                            Mình phối hợp bộ ba trợ lý số hóa: <strong class="text-emerald-900 font-medium">ChatGPT</strong> lên bài viết thô 500 từ, <strong class="text-emerald-900 font-medium">DALL-E</strong> vẽ minh họa và <strong class="text-emerald-900 font-medium">Canva AI</strong> thiết kế layout tài liệu hiện đại.
+                        </p>
+                        
+                        <!-- MODULE TƯƠNG TÁC THỰC TẾ: AI Pipeline -->
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-[11px] space-y-1.5">
+                            <p class="font-bold text-emerald-900 text-xs">🛠️ Bấm xem Hồng chỉnh sửa thủ công:</p>
+                            <div class="flex gap-1">
+                                <button onclick="viewAiPipeline('gpt')" class="px-2 py-0.5 bg-white hover:bg-emerald-50 border border-slate-200 rounded text-[9px] font-semibold text-slate-700">ChatGPT</button>
+                                <button onclick="viewAiPipeline('dalle')" class="px-2 py-0.5 bg-white hover:bg-emerald-50 border border-slate-200 rounded text-[9px] font-semibold text-slate-700">DALL-E</button>
+                                <button onclick="viewAiPipeline('canva')" class="px-2 py-0.5 bg-white hover:bg-emerald-50 border border-slate-200 rounded text-[9px] font-semibold text-slate-700">Canva</button>
+                            </div>
+                            <div class="bg-white p-2 rounded-lg border border-slate-200 min-h-[55px] text-[10px] text-slate-600 flex flex-col justify-center font-light leading-relaxed" id="pipeline-display-box">
+                                <p class="italic text-slate-400 text-center">Bấm một công cụ AI để xem các bước chỉnh sửa thủ công của Hồng</p>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="https://drive.google.com/drive/folders/19gMObue_mufNebN7Qls4UDkfgawCN0hx?usp=drive_link" target="_blank" class="w-full mt-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold rounded-xl transition-colors text-center block">Xem báo cáo Bài 5 trên Drive ↗</a>
+                </div>
+
+                <!-- TASK 6 -->
+                <div class="bg-white rounded-3xl border border-slate-100 p-6 flex flex-col justify-between soft-shadow-sm hover:soft-shadow transition-all duration-300 relative overflow-hidden group">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-0.5 rounded-full">Bài 6 • Mục 6.4</span>
+                            <span class="text-xl">🛡</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-emerald-950">AI trách nhiệm học thuật</h3>
+                        <p class="text-xs text-slate-500 font-light leading-relaxed">
+                            Mình nghiên cứu và phân tích chính sách học thuật về ranh giới mượn lực hỗ trợ từ công nghệ và hành vi gian lận đạo văn, từ đó đúc kết bộ 7 nguyên tắc ứng xử vàng.
+                        </p>
+                        
+                        <!-- MODULE TƯƠNG TÁC THỰC TẾ: Principles Check -->
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-[11px] space-y-2">
+                            <p class="font-bold text-emerald-900 text-xs">📝 2 Nguyên tắc vàng hàng đầu của Hồng:</p>
+                            <div class="space-y-1.5 text-[10px] text-slate-700">
+                                <div onclick="clickGoldenRule(1)" class="p-1.5 bg-white border border-slate-200 rounded cursor-pointer hover:border-emerald-600 transition-colors" id="g-rule-1">
+                                    <p class="font-semibold">⭐ Nguyên tắc 1: Hỗ trợ, không thay thế</p>
+                                    <p class="hidden text-slate-500 mt-1 font-light leading-normal" id="g-rule-desc-1">AI là công cụ hỗ trợ thô, không bao giờ thay thế được tư duy độc lập của mình.</p>
+                                </div>
+                                <div onclick="clickGoldenRule(2)" class="p-1.5 bg-white border border-slate-200 rounded cursor-pointer hover:border-emerald-600 transition-colors" id="g-rule-2">
+                                    <p class="font-semibold">⭐ Nguyên tắc 2: Luôn kiểm chứng thông tin</p>
+                                    <p class="hidden text-slate-500 mt-1 font-light leading-normal" id="g-rule-desc-2">Mọi kết quả đầu ra cần đối chiếu chéo kỹ lưỡng với tài liệu uy tín chính thống.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="https://drive.google.com/drive/folders/19gMObue_mufNebN7Qls4UDkfgawCN0hx?usp=drive_link" target="_blank" class="w-full mt-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold rounded-xl transition-colors text-center block">Xem báo cáo Bài 6 trên Drive ↗</a>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Tổng kết hành trình học tập -->
+    <section id="summary" class="py-20 px-6 relative z-10 bg-white/40 backdrop-blur-md border-t border-emerald-100/30">
+        <div class="max-w-4xl mx-auto">
+            
+            <div class="text-center mb-12 relative">
+                <span class="text-xs font-bold text-emerald-700 tracking-widest uppercase bg-emerald-100 px-3 py-1 rounded-full border border-emerald-200">Đúc kết</span>
+                <h2 class="text-2xl md:text-3xl font-bold text-emerald-950 mt-3">Tổng kết chặng đường học tập</h2>
+                <p class="text-slate-500 text-xs font-light mt-2 max-w-md mx-auto">Những giá trị và kinh nghiệm thực tế mình tích lũy được sau khi hoàn thành học phần này.</p>
+                <svg class="w-40 h-3 text-emerald-800/80 mx-auto mt-2" viewBox="0 0 100 10" preserveAspectRatio="none">
+                    <path class="doodle-underline" d="M0,8 C30,3 70,3 100,8" fill="none" stroke="currentColor" />
+                </svg>
+            </div>
+
+            <div class="space-y-4 text-xs md:text-sm">
+                
+                <!-- Card 1 -->
+                <div class="reveal bg-white rounded-2xl p-6 border border-emerald-100 soft-shadow-sm hover:soft-shadow transition-all duration-300 relative overflow-hidden">
+                    <span class="absolute top-4 right-4 text-emerald-800/10 text-2xl">❀</span>
+                    <h3 class="font-bold text-emerald-950 mb-2 flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[10px]">✓</span>
+                        Kiến thức và kỹ năng số tích lũy được
+                    </h3>
+                    <p class="text-slate-600 leading-relaxed font-light">
+                        Môn học giúp mình nắm chắc các phương pháp quản lý dữ liệu số khoa học và biết cách thiết kế prompt có cấu trúc rõ ràng cho các tác vụ học tập hằng ngày (tóm tắt tài liệu học thuật, đặt câu hỏi kiểm tra, giải thích khái niệm khó). Bên cạnh đó, mình tự tin hơn khi sử dụng các công cụ làm việc nhóm trực tuyến để xây dựng kế hoạch và hoàn thành bài tập chung hiệu quả.
+                    </p>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="reveal bg-white rounded-3xl p-8 border-2 border-emerald-50 dreamy-shadow-sm hover:dreamy-shadow transition-all duration-300 relative overflow-hidden">
+                    <span class="absolute top-4 right-4 text-emerald-800/10 text-2xl">❀</span>
+                    <h3 class="font-bold text-emerald-950 mb-2 flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[10px]">✓</span>
+                        Vượt qua các thách thức thực tế
+                    </h3>
+                    <p class="text-slate-600 leading-relaxed font-light">
+                        Trong quá trình học tập nhóm trực tuyến, tụi mình từng gặp trở ngại về đồng bộ thời gian cá nhân. Tuy nhiên, nhờ thiết lập công việc khoa học trên Trello và liên lạc tập trung qua Discord, nhóm mình vẫn đảm bảo tiến độ đề ra. Khi làm việc với AI, mình rèn luyện thói quen kiểm chứng chéo thông tin với nguồn học thuật tin cậy để tránh hiện tượng thông tin thiếu chuẩn xác.
+                    </p>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="reveal bg-white rounded-3xl p-8 border-2 border-emerald-50 dreamy-shadow-sm hover:dreamy-shadow transition-all duration-300 relative overflow-hidden">
+                    <span class="absolute top-4 right-4 text-emerald-800/10 text-2xl">❀</span>
+                    <h3 class="font-bold text-emerald-950 mb-2 flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[10px]">✓</span>
+                        Ứng dụng thực tế cho chặng đường tương lai
+                    </h3>
+                    <p class="text-slate-600 leading-relaxed font-light">
+                        Năng lực công nghệ số và thói quen phân loại tài liệu sẽ là công cụ bổ trợ rất lớn cho mình trên giảng đường đại học ULIS và môi trường công sở tương lai. Từ nền tảng môn học này, mình tự tin có thể chủ động tiếp cận nhanh các phần mềm mới, hỗ trợ tối ưu việc tự học và nghiên cứu chuyên ngành Ngôn ngữ Anh của mình một cách thông minh và chuyên nghiệp.
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-emerald-950 text-emerald-100/80 py-12 px-6 relative z-10">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 border-b border-emerald-900/50 pb-8 mb-8">
+            <div class="text-center md:text-left">
+                <h3 class="font-bold text-xl text-white mb-1">Nguyễn Thu Hồng</h3>
+                <p class="text-xs text-emerald-200/50 font-light">Digital Portfolio • Nhập môn công nghệ số & AI</p>
+            </div>
+            
+            <div class="flex items-center gap-6 text-xs font-semibold">
+                <a href="#about" class="hover:text-white transition-colors">Giới thiệu</a>
+                <a href="#projects" class="hover:text-white transition-colors">Bài tập</a>
+                <a href="#summary" class="hover:text-white transition-colors">Tổng kết</a>
+            </div>
+        </div>
+
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] text-emerald-300/40">
+            <p>&copy; 2026 Nguyễn Thu Hồng. Đại học Ngoại Ngữ - ĐHQGHN.</p>
+            <p class="italic">"Sử dụng công nghệ để nâng cao tư duy, luôn giữ tính minh bạch và liêm chính trong học thuật."</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript xử lý khởi tạo bong bóng & hoạt ảnh lơ lửng dọc toàn trang web -->
+    <script>
+        // --- HOẠT ẢNH BONG BÓNG LƠ LỬNG ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const container = document.getElementById('bubble-container');
+            if (!container) return;
+            
+            const bubbleCount = 20; 
+            for (let i = 0; i < bubbleCount; i++) {
+                const bubble = document.createElement('div');
+                bubble.classList.add('bubble');
+                
+                const size = Math.random() * 55 + 15;
+                bubble.style.width = `${size}px`;
+                bubble.style.height = `${size}px`;
+                bubble.style.left = `${Math.random() * 100}%`;
+                
+                const duration = Math.random() * 14 + 14;
+                bubble.style.animationDuration = `${duration}s`;
+                
+                const delay = Math.random() * duration;
+                bubble.style.animationDelay = `-${delay}s`;
+                
+                container.appendChild(bubble);
+            }
+            
+            // Khởi tạo Doodles ngẫu nhiên dọc chiều dài thực của trang sau khi tải xong tài nguyên
+            window.addEventListener('load', () => {
+                spawnFloatingDoodles();
+                revealElements();
+            });
+        });
+
+        // --- HÀM TẠO DOODLES VẼ TAY LƠ LỬNG ---
+        function spawnFloatingDoodles() {
+            const doodleContainer = document.getElementById('doodle-container');
+            if (!doodleContainer) return;
+            
+            const doodleTypes = [
+                '<svg viewBox="0 0 100 100" fill="none" stroke="#1b4332" stroke-width="3" class="w-full h-full opacity-20"><path stroke-linecap="round" d="M50,90 C50,60 50,30 50,10 M50,30 C30,30 30,50 50,50 M50,50 C70,50 70,30 50,30" /></svg>',
+                '<svg viewBox="0 0 24 24" fill="#1b4332" class="w-full h-full opacity-20"><path d="M12 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" /></svg>',
+                '<svg viewBox="0 0 100 100" fill="none" stroke="#1b4332" stroke-width="2.5" class="w-full h-full opacity-15"><path stroke-linecap="round" d="M10,50 Q30,20 50,50 T90,50" /></svg>',
+                '<svg viewBox="0 0 24 24" fill="none" stroke="#1b4332" stroke-width="3" class="w-full h-full opacity-15"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>',
+                '<svg viewBox="0 0 100 100" fill="none" stroke="#966919" stroke-width="2.5" class="w-full h-full opacity-20"><path stroke-linecap="round" d="M50,50 C40,40 40,25 50,25 C60,25 60,40 50,50 M50,50 C60,60 75,60 75,50 C75,40 60,40 50,50 M50,50 C40,60 40,75 50,75 C60,75 60,60 50,50 M50,50 C30,40 30,60 50,50" /></svg>'
+            ];
+            
+            const doodleCount = 45; 
+            const totalHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, 4000);
+            
+            for (let i = 0; i < doodleCount; i++) {
+                const wrapper = document.createElement('div');
+                wrapper.classList.add('floating-doodle');
+                
+                wrapper.innerHTML = doodleTypes[Math.floor(Math.random() * doodleTypes.length)];
+                
+                const size = Math.random() * 25 + 25; 
+                wrapper.style.width = `${size}px`;
+                wrapper.style.height = `${size}px`;
+                
+                wrapper.style.left = `${Math.random() * 90 + 5}%`;
+                wrapper.style.top = `${Math.random() * (totalHeight - 300) + 100}px`;
+                
+                const duration = Math.random() * 5 + 5;
+                wrapper.style.animationDuration = `${duration}s`;
+                wrapper.style.animationDelay = `-${Math.random() * duration}s`;
+                
+                doodleContainer.appendChild(wrapper);
+            }
+        }
+
+        // --- Task 1: Explorer folder interactive logic ---
+        const folderContents = {
+            tailieu: `
+                <p class="font-bold text-emerald-800 mb-1">📂 Thư mục con: TaiLieu</p>
+                <p class="text-slate-700">📄 GhiChuQuanTrong.txt <span class="text-slate-400 font-light">(12 KB - Bản sao)</span></p>
+                <p class="text-slate-700">📄 DiChuyen.txt <span class="text-slate-400 font-light">(8 KB - Đã di chuyển)</span></p>
+            `,
+            goc: `
+                <p class="font-bold text-emerald-800 mb-1">📂 Thư mục gốc: ThucHanh_NguyenThuHong</p>
+                <p class="text-slate-700">📄 GhiChuQuanTrong.txt <span class="text-slate-400 font-light">(12 KB - Tệp gốc)</span></p>
+                <p class="text-slate-500 font-light italic mt-1">📁 TaiLieu (Thư mục con)</p>
+            `
+        };
+        function exploreFolder(folderKey) {
+            const display = document.getElementById('explorer-display');
+            display.innerHTML = folderContents[folderKey];
+            display.className = "bg-white p-2.5 rounded-lg border border-slate-200 min-h-[55px] font-mono text-[10px] text-slate-600 flex flex-col justify-center fade-slide-in";
+        }
+
+        // --- Task 2: Source Rater interactive logic ---
+        const sourceRatings = {
+            nature: `
+                <p class="font-bold text-emerald-800">Esteva et al. (2017) - Tạp chí Nature</p>
+                <p class="text-[9px]"><span class="font-semibold text-slate-700">Phương pháp:</span> Mạng nơ-ron sâu (Deep learning) chẩn đoán ung thư da chuẩn xác ngang bác sĩ.</p>
+                <p class="text-slate-500 font-light mt-0.5 leading-normal">Được đăng tải trên tạp chí phản biện uy tín số 1 thế giới, mức độ tin cậy tuyệt đối.</p>
+            `,
+            stanford: `
+                <p class="font-bold text-emerald-800">Rajpurkar et al. (2017) - Stanford</p>
+                <p class="text-[9px]"><span class="font-semibold text-slate-700">Phương pháp:</span> Thuật toán học sâu CheXNeXt chẩn đoán ảnh chụp X-quang ngực.</p>
+                <p class="text-slate-500 font-light mt-0.5 leading-normal">Chỉ số trích dẫn học thuật rất cao, minh chứng phương pháp khoa học chặt chẽ.</p>
+            `,
+            who: `
+                <p class="font-bold text-emerald-800">WHO (2021) Báo cáo chính sách</p>
+                <p class="text-[9px]"><span class="font-semibold text-slate-700">Chất lượng:</span> Bộ khung chuẩn mực đạo đức quản lý công nghệ AI y tế.</p>
+                <p class="text-slate-500 font-light mt-0.5 leading-normal">Định hướng vĩ mô từ tổ chức quốc tế lớn nhất thế giới, giá trị học thuật cao.</p>
+            `,
+            ibm: `
+                <p class="font-bold text-emerald-800">IBM Watson (2020) Overview</p>
+                <p class="text-[9px]"><span class="font-semibold text-slate-700">Chất lượng:</span> Tổng quan ứng dụng thương mại y tế số.</p>
+                <p class="text-slate-500 font-light mt-0.5 leading-normal">Báo cáo giới thiệu từ doanh nghiệp công nghệ, do đó cần lưu ý lọc bỏ các yếu tố quảng bá sản phẩm thương mại.</p>
+            `
+        };
+        
+        function rateSource(sourceKey) {
+            const display = document.getElementById('source-display-box');
+            if (display) {
+                display.innerHTML = sourceRatings[sourceKey];
+                display.className = "bg-white p-2.5 rounded-lg border border-slate-200 min-h-[70px] text-[10px] text-slate-600 flex flex-col justify-center fade-slide-in";
+            }
+        }
+
+        // --- Task 3: Prompt Switcher logic ---
+        const promptLevels = {
+            basic: `
+                <p class="font-bold text-red-800">Prompt Cơ Bản:</p>
+                <p class="font-light">"Tạo câu hỏi ôn tập về sinh học."</p>
+                <p class="text-slate-400 italic font-light">↳ Phản hồi: AI tạo ra câu hỏi quá ngắn, chung chung, không bám sát chương trình phổ thông.</p>
+            `,
+            advanced: `
+                <p class="font-bold text-emerald-800">Prompt Nâng Cao của mình:</p>
+                <p class="font-light">"Bạn là giáo viên sinh học THPT đang thiết kế đề cương ôn tập. Hãy tạo bộ câu hỏi về chủ đề quang hợp gồm 4 cấp độ: Nhận biết, Thông hiểu, Vận dụng, Vận dụng cao. Với mỗi câu: Có đáp án, giải thích ngắn và nêu kỹ năng cần sử dụng."</p>
+                <p class="text-emerald-900 font-medium font-light">↳ Phản hồi: Đề cương chuyên nghiệp, phân loại thang đo Bloom rõ rệt, đáp án chi tiết và hỗ trợ tốt cho học tập phản biện.</p>
+            `
+        };
+        function switchPromptLevel(levelKey) {
+            const display = document.getElementById('prompt-switcher-box');
+            display.innerHTML = promptLevels[levelKey];
+            display.className = "bg-white p-2.5 rounded-lg border border-slate-200 min-h-[85px] text-[10px] text-slate-600 flex flex-col justify-center space-y-1 fade-slide-in";
+
+            // Toggle active tabs
+            const btnBasic = document.getElementById('btn-p-basic');
+            const btnAdvanced = document.getElementById('btn-p-advanced');
+
+            if (levelKey === 'basic') {
+                btnBasic.className = "px-1.5 py-0.5 bg-emerald-700 text-white rounded text-[9px] font-semibold";
+                btnAdvanced.className = "px-1.5 py-0.5 bg-white text-slate-600 rounded text-[9px] border border-slate-200 font-semibold";
+            } else {
+                btnBasic.className = "px-1.5 py-0.5 bg-white text-slate-600 rounded text-[9px] border border-slate-200 font-semibold";
+                btnAdvanced.className = "px-1.5 py-0.5 bg-emerald-700 text-white rounded text-[9px] font-semibold";
+            }
+        }
+
+        // --- Task 4: Kanban Board Card move Simulation ---
+        let currentCardState = 1; // 1 = ToDo, 2 = Doing, 3 = Done
+        function moveCardOnBoard() {
+            const card = document.getElementById('trello-card');
+            const colTodo = document.getElementById('col-todo');
+            const colDoing = document.getElementById('col-doing');
+            const colDone = document.getElementById('col-done');
+
+            if (currentCardState === 1) {
+                // Move to Doing
+                colDoing.appendChild(card);
+                card.innerHTML = `
+                    <p class="font-bold text-emerald-950">DKSGT-15: Viết báo cáo</p>
+                    <span class="text-[8px] text-emerald-600">Nhấp để hoàn thành</span>
+                `;
+                currentCardState = 2;
+            } else if (currentCardState === 2) {
+                // Move to Done
+                colDone.appendChild(card);
+                card.innerHTML = `
+                    <p class="font-semibold text-slate-700">DKSGT-15: Viết báo cáo</p>
+                `;
+                card.removeAttribute('onclick'); // Stop clicking once done
+                currentCardState = 3;
+            }
+        }
+
+        // --- Task 5: AI Pipeline information viewer ---
+        const aiToolsData = {
+            gpt: `
+                <p class="font-bold text-emerald-800 mb-1">💬 ChatGPT (Hỗ trợ viết luận 500 từ):</p>
+                <p class="font-light"><strong>Các bước chỉnh sửa thủ công của Hồng:</strong></p>
+                <p class="font-light text-slate-500 mt-1">Bổ sung các trải nghiệm thực tế cá nhân của bản thân, đối chiếu độ chính xác của các số liệu vĩ mô và viết chuyển đoạn học thuật mượt mà hơn.</p>
+            `,
+            dalle: `
+                <p class="font-bold text-emerald-800 mb-1">🖼️ DALL-E (Vẽ ảnh minh họa kỹ thuật số):</p>
+                <p class="font-light"><strong>Các bước xử lý thủ công của Hồng:</strong></p>
+                <p class="font-light text-slate-500 mt-1">Cắt cúp ảnh cân đối bố cục trang báo cáo, tăng độ nét (upscale) và viết chú thích minh họa làm rõ nét vai trò của trợ lý AI trong lớp học.</p>
+            `,
+            canva: `
+                <div class="space-y-1">
+                    <p class="font-bold text-emerald-800">💻 Canva AI (Thiết kế layout):</p>
+                    <p class="font-light text-slate-500 leading-relaxed">Hồng tự chỉnh lại font chữ lớn, điều chỉnh độ giãn dòng (letter-spacing) thoáng đãng, lồng ghép ảnh của DALL-E vào khung trang hài hòa nhất.</p>
+                </div>
+            `
+        };
+        function viewAiPipeline(toolKey) {
+            const display = document.getElementById('pipeline-display-box');
+            display.innerHTML = aiToolsData[toolKey];
+            display.className = "bg-white p-2 rounded-lg border border-slate-200 min-h-[55px] text-[10px] text-slate-600 flex flex-col justify-center font-light leading-relaxed fade-slide-in";
+        }
+
+        // --- Task 6: Ethical principles checkbox logic ---
+        function clickGoldenRule(ruleId) {
+            const desc = document.getElementById(`g-rule-desc-${ruleId}`);
+            const block = document.getElementById(`g-rule-${ruleId}`);
+            
+            desc.classList.toggle('hidden');
+            if (!desc.classList.contains('hidden')) {
+                block.className = "p-1.5 bg-emerald-50 border border-emerald-300 rounded cursor-pointer transition-all";
+            } else {
+                block.className = "p-1.5 bg-white border border-slate-200 rounded cursor-pointer hover:border-emerald-600 transition-colors";
+            }
+        }
+
+        // Scroll reveal trigger
+        window.addEventListener('scroll', revealElements);
+
+        function revealElements() {
+            const reveals = document.querySelectorAll('.reveal');
+            for (let i = 0; i < reveals.length; i++) {
+                const windowHeight = window.innerHeight;
+                const elementTop = reveals[i].getBoundingClientRect().top;
+                const elementVisible = 100;
+                if (elementTop < windowHeight - elementVisible) {
+                    reveals[i].classList.add('active');
+                }
+            }
+        }
+
+        // Mobile Menu
+        const mobileBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const mobileLinks = document.querySelectorAll('.mobile-link');
+
+        mobileBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        mobileLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                mobileMenu.classList.add('hidden');
+            });
+        });
+    </script>
+</body>
+</html>
